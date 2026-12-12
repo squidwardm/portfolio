@@ -813,6 +813,39 @@
             return [...document.querySelectorAll('.seq-content')].find(s => s.style.display !== 'none');
         }
 
+        // Playhead: Premiere gibi tıklanan noktaya gider; konumu klibe göre saklanır (zoom'da yerinde kalır)
+        function placePlayhead(area, clip, frac, rawX) {
+            if (!area) return;
+            const ph = area.querySelector('.playhead');
+            if (!ph) return;
+            area._ph = clip ? { clip, frac: Math.max(0, Math.min(1, frac || 0)) } : { x: rawX };
+            refreshPlayhead(area);
+        }
+        function refreshPlayhead(area) {
+            if (!area || !area._ph || area.style.display === 'none') return;
+            const ph = area.querySelector('.playhead');
+            const a = area.getBoundingClientRect();
+            let x = area._ph.x;
+            if (area._ph.clip) {
+                const c = area._ph.clip.getBoundingClientRect();
+                x = c.left - a.left + area.scrollLeft + area._ph.frac * c.width;
+            }
+            ph.style.left = Math.round(x - 1) + 'px';
+        }
+        // Verilen ekran X'inde en üst kanaldaki (V2, yoksa V1) klip
+        function clipAtX(area, clientX) {
+            const rows = [...area.querySelectorAll('.timeline-content-wrapper > div > .flex')]
+                .filter(r => r.querySelector('.clip'));
+            for (const row of rows) {
+                const hit = [...row.querySelectorAll('.clip')].find(c => {
+                    const r = c.getBoundingClientRect();
+                    return clientX >= r.left - 3 && clientX <= r.right; // klipler arası 3px boşluk sağdaki klibe sayılır
+                });
+                if (hit) return hit;
+            }
+            return null;
+        }
+
         // Klibi yalnızca timeline içinde ortalar (sayfayı kaydırmaz)
         function scrollClipIntoView(el, smooth) {
             const area = el.closest('.seq-content');
@@ -840,6 +873,7 @@
             if (area && prev !== currentZoom) {
                 area.scrollLeft = Math.max(0, (contentX - offset) * currentZoom / prev + offset - ax);
             }
+            refreshPlayhead(area);
 
             updateZoomButtonStates();
             updateZoomDisplay();
@@ -1094,6 +1128,7 @@
             if (clipEl) {
                 clipEl.classList.add('clip-active');
                 currentClipIndex = parseInt(clipEl.dataset.index);
+                placePlayhead(clipEl.closest('.seq-content'), clipEl, 0);
             }
 
             const m = String(Math.floor(Math.random() * 12)).padStart(2, '0');
@@ -1227,6 +1262,25 @@
         document.querySelectorAll('.seq-content').forEach(area => {
             const anchorOf = (clientX) => clientX - area.getBoundingClientRect().left;
 
+            // Tıklama/dokunma: playhead o noktaya, altındaki en üst kanal klibi seçilir
+            // (kaydırma ve iki parmak zoom 'click' üretmez; kod içi .click() çağrıları detail=0 ile atlanır)
+            area.addEventListener('click', (e) => {
+                if (e.detail === 0) return;
+                const direct = e.target.closest('.clip');
+                const target = direct || clipAtX(area, e.clientX);
+                if (target) {
+                    if (!direct) target.click(); // play() → playhead klip başına
+                    const r = target.getBoundingClientRect();
+                    placePlayhead(area, target, (e.clientX - r.left) / r.width);
+                } else {
+                    // Kliplerin solu (iz etiketleri) ya da sağı: sadece playhead taşınır, klip seçilmez
+                    const first = area.querySelector('.clip');
+                    const a = area.getBoundingClientRect();
+                    const minX = first ? first.getBoundingClientRect().left - a.left + area.scrollLeft : 0;
+                    placePlayhead(area, null, 0, Math.max(minX, e.clientX - a.left + area.scrollLeft));
+                }
+            });
+
             area.addEventListener('wheel', (e) => {
                 e.preventDefault();
                 if (e.ctrlKey || e.metaKey) {
@@ -1318,6 +1372,7 @@
             tabEl.classList.add('active');
             document.querySelectorAll('.seq-content').forEach(s => s.style.display = 'none');
             document.getElementById('seq-' + name).style.display = 'flex';
+            refreshPlayhead(document.getElementById('seq-' + name));
             document.getElementById('seqClipCount').textContent = seqCounts[name];
 
             // Re-index clips for navigation
