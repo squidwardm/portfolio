@@ -26,17 +26,22 @@
             cursor: pointer; min-height: 38px; font-size: 10px; font-weight: 600;
             display: flex; align-items: center; padding: 0 8px;
             border-radius: 3px; white-space: nowrap; overflow: hidden;
-            transition: all 0.15s ease; border-left: 2px solid rgba(0,0,0,0.25);
+            transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; border-left: 2px solid rgba(0,0,0,0.25);
             position: relative; flex-shrink: 0; gap: 6px;
             color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.4);
         }
         .clip img.clip-thumb {
-            width: 48px; height: 30px; object-fit: cover; border-radius: 2px;
+            width: 44px; height: 25px; object-fit: cover; object-position: center; border-radius: 2px;
             flex-shrink: 0; opacity: 0.85;
         }
+        /* Dikey (Shorts/Reels) videolar 9:16 kapak */
+        .clip img.clip-thumb.is-vertical { width: 18px; height: 32px; }
         .seq-content { flex: 1; display: flex; flex-direction: column; }
         .seq-content .timeline-content-wrapper { flex: 1; display: flex; }
-        .seq-content .timeline-content-wrapper > div { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .seq-content .timeline-content-wrapper > div { flex: 1 0 auto; width: max-content; padding-right: 240px; display: flex; flex-direction: column; justify-content: center; }
+        /* Zoom: klip genişlikleri --zoom ile ölçeklenir (setZoom ayarlar) */
+        #timelinePanel { --zoom: 1; }
+        .seq-content { touch-action: pan-x; }
         .seq-content .timeline-content-wrapper > div > .flex { flex: 1; }
         .clip:hover { filter: brightness(1.15); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.4); z-index: 5; }
         .clip:hover img.clip-thumb { opacity: 1; }
@@ -50,10 +55,10 @@
         }
         .clip:hover::after { opacity: 1; }
 
-        .t-social { background: linear-gradient(135deg, #d392ff 0%, #b86ce0 100%); color: #ddd; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
-        .t-youtube { background: linear-gradient(135deg, #2d5a1a 0%, #1e4010 100%); color: #ddd; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
-        .t-brand { background: linear-gradient(135deg, #4f7fff 0%, #3a5fd0 100%); color: #ddd; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-        .t-medical { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ddd; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+        .t-social { background: linear-gradient(135deg, #d392ff 0%, #b86ce0 100%); color: #ddd; width: calc(150px * var(--zoom)); overflow: hidden; text-overflow: ellipsis; }
+        .t-youtube { background: linear-gradient(135deg, #2d5a1a 0%, #1e4010 100%); color: #ddd; width: calc(120px * var(--zoom)); overflow: hidden; text-overflow: ellipsis; }
+        .t-brand { background: linear-gradient(135deg, #4f7fff 0%, #3a5fd0 100%); color: #ddd; width: calc(140px * var(--zoom)); overflow: hidden; text-overflow: ellipsis; }
+        .t-medical { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ddd; width: calc(140px * var(--zoom)); overflow: hidden; text-overflow: ellipsis; }
 
         .clip-active.t-social { color: #1a0a2e; }
         .clip-active.t-youtube { background: linear-gradient(135deg, #7dce3e 0%, #5ba82a 100%) !important; color: #0a1a00; }
@@ -129,10 +134,12 @@
         /* Mobile - Premiere Rush style */
         @media (max-width: 768px) {
             html, body { overflow: hidden; height: 100%; }
+            /* Görünen ekran yüksekliği (Safari alt çubuğu timeline'ı örtmesin) */
+            body { height: 100vh; height: 100dvh; }
 
-            /* Main layout vertical - size to monitor+EC content */
-            #mainLayout { padding: 0 !important; gap: 0 !important; flex: 0 0 auto !important; min-height: 0; overflow: visible; }
-            #topRow { flex-direction: column !important; min-height: 0; flex: 0 0 auto !important; overflow: visible; }
+            /* Main layout vertical - yer daralınca küçülebilir */
+            #mainLayout { padding: 0 !important; gap: 0 !important; flex: 0 1 auto !important; min-height: 0; overflow: hidden; }
+            #topRow { flex-direction: column !important; min-height: 0; flex: 0 1 auto !important; overflow: hidden; }
 
             /* Menu bar compact */
             #menuLinks { display: none; }
@@ -142,7 +149,8 @@
             #ecResizeHandle { display: none !important; }
 
             /* EC panel below monitor */
-            #ecPanel { width: 100% !important; flex: 0 0 auto !important; height: 190px !important; max-height: 190px !important; min-height: 0 !important; }
+            /* Yer daralınca önce EC paneli küçülür (timeline hep görünür kalır) */
+            #ecPanel { width: 100% !important; flex: 0 1 190px !important; height: auto !important; max-height: 190px !important; min-height: 26px !important; }
             #ecPanel .ec-body { padding: 0; }
             #ecPanel #ec-about { padding: 8px 12px; font-size: 9px; line-height: 1.5; }
             #ecPanel #ec-about p { margin-bottom: 4px; }
@@ -157,25 +165,42 @@
                 content: '▲'; float: right; font-size: 7px; opacity: 0.6;
             }
 
-            /* Compact sequence tabs on mobile */
+            /* Sekans sekmeleri: okunur, kesilmeden; sığmazsa yana kayar */
+            #seqTabs { overflow-x: auto; scrollbar-width: none; }
+            #seqTabs::-webkit-scrollbar { display: none; }
             .seq-tab {
-                padding: 4px 6px !important;
-                font-size: 8px !important;
+                padding: 8px 9px !important;
+                font-size: 10px !important;
                 white-space: nowrap;
-                flex-shrink: 1;
-                min-width: 0;
+                flex: 0 0 auto;
             }
-            .seq-tab .legend-dot { width: 5px; height: 5px; }
+            .seq-tab .legend-dot { width: 7px; height: 7px; }
             #seqClipCount { display: none; }
-            #zoomControls { transform: scale(0.85); transform-origin: right center; }
 
-            /* Timeline - grow to fill remaining space */
-            #timelinePanel { height: auto !important; min-height: 140px; flex: 1 1 auto !important; overflow: hidden; display: flex; flex-direction: column; }
-            #timelinePanel .seq-content { flex: 1 1 auto; min-height: 0; }
+            /* Zoom: timeline'ın sağ altında küçük yüzen kutu */
+            #zoomBox {
+                position: absolute; right: 4px; bottom: 4px; z-index: 30;
+                margin: 0 !important; padding: 2px !important;
+                background: rgba(18,18,18,0.88); border: 1px solid #333; border-radius: 7px;
+                backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            }
+            #timelinePanel #zoomControls { padding-right: 0; gap: 2px; }
+            #timelinePanel #zoomControls button { width: 22px; height: 20px; font-size: 9px; border-radius: 5px; }
+            #timelinePanel #zoomLevel { min-width: 28px; font-size: 9px; color: #999; }
+
+            /* Timeline - kalan alanı doldurur, iki iz de görünür */
+            #timelinePanel { position: relative; height: auto !important; min-height: 0; flex: 1 0 auto !important; overflow: hidden; display: flex; flex-direction: column; }
+            #timelinePanel .seq-content { flex: 1 1 auto; min-height: 0; padding-top: 4px; padding-bottom: 4px; padding-left: 4px; }
+            #timelinePanel .space-y-\[5px\] > :not([hidden]) ~ :not([hidden]) { margin-top: 4px; }
             #resizeHandle { display: none; }
 
-            /* topRow shrinks to content */
-            #topRow { flex: 0 0 auto !important; }
+            /* Dar iz etiketi sütunu: sadece V2 / V1 */
+            #timelinePanel .timeline-content-wrapper > div { margin-left: 24px !important; }
+            #timelinePanel .track-label { width: 20px; margin-left: -24px; padding-right: 3px; }
+            #timelinePanel .track-label .tl-sub { display: none; }
+            #timelinePanel .track-label .tl-name { font-size: 8px; color: #666; }
+            #timelinePanel .playhead { left: 25px; }
+            #timelinePanel .ruler { padding-left: 28px; }
             #topRow > .panel:first-child { flex: 0 0 auto !important; height: auto !important; min-height: 0; }
             #topRow > .panel:first-child > .panel-header { flex-shrink: 0; }
             #topRow > .panel:first-child > .flex-1 {
@@ -192,20 +217,16 @@
                 height: 100%;
             }
 
-            /* Clips taller on mobile with bigger thumbnails */
+            /* Mobil klipler: iki iz ekrana sığacak yükseklikte */
             .clip {
-                min-height: 58px !important;
+                min-height: 46px !important;
                 font-size: 10px;
-                padding: 6px 8px;
+                padding: 4px 8px;
                 gap: 8px;
-                width: 150px !important;
-                max-width: 150px !important;
-                min-width: 150px !important;
-                flex: 0 0 150px !important;
+                width: calc(150px * var(--zoom)) !important;
+                flex: 0 0 auto !important;
             }
             .clip img.clip-thumb {
-                width: 64px !important;
-                height: 36px !important;
                 opacity: 1;
                 border-radius: 3px;
             }
@@ -213,12 +234,25 @@
             .clip { white-space: normal !important; line-height: 1.2; }
 
             /* Bottom nav - Rush style */
-            .rush-nav { display: flex !important; }
+            .rush-nav { display: flex !important; flex-shrink: 0; }
             .status-bar-desktop { display: none !important; }
+            #timelinePanel.flash { box-shadow: 0 0 0 2px #4f7fff; transition: box-shadow 0.3s; }
         }
 
         @media (min-width: 769px) {
             .rush-nav { display: none !important; }
+
+            /* Timeline varsayılan olarak ekranın ~%38'i (resize handle inline stil ile ezer) */
+            #timelinePanel { height: clamp(220px, 38vh, 440px); }
+            #timelinePanel .seq-content { min-height: 0; }
+            .seq-content .timeline-content-wrapper > div > .flex.pt-1 { flex: 0 0 auto; }
+            .clip { min-height: clamp(44px, 6.5vh, 60px); }
+
+            /* A1: referanstaki gibi yeşil ses dalgası görünümü */
+            .a1-wave {
+                height: 16px !important; border-radius: 3px;
+                background: rgba(34,197,94,0.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16'%3E%3Cg fill='%2322c55e' fill-opacity='0.45'%3E%3Crect x='1' y='6' width='2' height='4'/%3E%3Crect x='5' y='4' width='2' height='8'/%3E%3Crect x='9' y='2' width='2' height='12'/%3E%3Crect x='13' y='5' width='2' height='6'/%3E%3Crect x='17' y='3' width='2' height='10'/%3E%3Crect x='21' y='1' width='2' height='14'/%3E%3Crect x='25' y='4' width='2' height='8'/%3E%3Crect x='29' y='6' width='2' height='4'/%3E%3Crect x='33' y='3' width='2' height='10'/%3E%3Crect x='37' y='5' width='2' height='6'/%3E%3Crect x='41' y='2' width='2' height='12'/%3E%3Crect x='45' y='4' width='2' height='8'/%3E%3Crect x='49' y='6' width='2' height='4'/%3E%3Crect x='53' y='3' width='2' height='10'/%3E%3Crect x='57' y='1' width='2' height='14'/%3E%3Crect x='61' y='5' width='2' height='6'/%3E%3Crect x='65' y='3' width='2' height='10'/%3E%3Crect x='69' y='6' width='2' height='4'/%3E%3Crect x='73' y='2' width='2' height='12'/%3E%3Crect x='77' y='4' width='2' height='8'/%3E%3Crect x='81' y='5' width='2' height='6'/%3E%3Crect x='85' y='3' width='2' height='10'/%3E%3Crect x='89' y='6' width='2' height='4'/%3E%3Crect x='93' y='4' width='2' height='8'/%3E%3C/g%3E%3C/svg%3E") repeat-x left center !important;
+            }
         }
 
         .rush-nav {
@@ -235,7 +269,7 @@
 
         /* Sequence Tabs */
         .seq-tab {
-            padding: 5px 12px; font-size: 10px; font-weight: 600; color: #666;
+            padding: 5px 12px; font-size: 11px; font-weight: 600; color: #999;
             cursor: pointer; transition: all 0.15s; position: relative;
             display: flex; align-items: center; gap: 4px; border-right: 1px solid #0d0d0d;
         }
@@ -369,7 +403,7 @@
                 </div>
                 <div class="flex-1 bg-black flex items-center justify-center p-2 min-h-0">
                     <div class="monitor" style="max-height:100%; aspect-ratio: 16/9;">
-                        <iframe id="videoDisplay" src="https://www.youtube.com/embed/Js7ad_3doVE?rel=0&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                        <iframe id="videoDisplay" src="https://www.youtube.com/embed/luzmAZLv4ws?rel=0&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>
                     </div>
                 </div>
             </div>
@@ -559,7 +593,7 @@
         <!-- Timeline -->
         <div id="timelinePanel" class="panel" style="flex-shrink: 0;">
             <!-- Sequence Tabs + Zoom Controls -->
-            <div class="flex border-b border-[#0d0d0d] items-center" style="background:#1e1e1e;">
+            <div id="seqTabs" class="flex border-b border-[#0d0d0d] items-center" style="background:#1e1e1e;">
                 <div class="seq-tab" data-seq="marka" onclick="switchSeq('marka',this)">
                     <span class="legend-dot" style="background:#4f7fff"></span> Marka
                 </div>
@@ -572,8 +606,8 @@
                 <div class="seq-tab active" data-seq="influencer" onclick="switchSeq('influencer',this)">
                     <span class="legend-dot" style="background:#c47aee"></span> Influencer ve Marka İşb.
                 </div>
-                <div style="margin-left:auto; display:flex; align-items:center; gap:2px; padding-right:8px;">
-                    <span id="seqClipCount" class="text-[8px] text-gray-600" style="margin-right:6px;">11 clips</span>
+                <div id="zoomBox" style="margin-left:auto; display:flex; align-items:center; gap:2px; padding-right:8px;">
+                    <span id="seqClipCount" class="text-[8px] text-gray-600" style="margin-right:6px;">16 clips</span>
                     <div id="zoomControls">
                         <button id="zoomOutBtn" title="Zoom Out"><i class="fas fa-minus"></i></button>
                         <span id="zoomLevel">100%</span>
@@ -593,7 +627,7 @@
             <div class="seq-content scroll-area overflow-x-auto overflow-y-hidden py-2 px-3 relative" id="seq-marka" style="background: #181818; display:none;">
                 <div class="playhead"></div>
                 <div class="timeline-content-wrapper">
-                    <div class="space-y-[5px]" style="min-width: 2400px; margin-left: 60px;">
+                    <div class="space-y-[5px]" style="margin-left: 60px;">
                     <div class="flex items-center gap-[3px]">
                         <div class="track-label"><span class="tl-name">V2</span><span class="tl-sub">Freelance</span></div>
                         <div class="clip t-brand" data-tooltip="Marka Prodüksiyonu" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('ROMj6kPXPWE','Vokal Akademi Tanıtım','Freelance / Marka Prodüksiyonu',this)">Vokal Akademi</div>
@@ -601,18 +635,18 @@
                         <div class="clip t-brand" data-tooltip="Tourism / Commercial" data-meta="Marka Reklam Çekimi|Işık|Kamera" onclick="play('900MV2jZ7Iw','Corendon Hotels Kemer 2','Freelance / Tourism / Commercial',this)">Corendon Hotels 2</div>
                         <div class="clip t-brand" data-tooltip="Tourism / Commercial" data-meta="Marka Reklam Çekimi|Işık|Kamera" onclick="play('jFYEJ0TztQE','Corendon Hotels Kemer 3','Freelance / Tourism / Commercial',this)">Corendon Hotels 3</div>
                         <div class="clip t-brand" data-tooltip="Tourism / Commercial" data-meta="Marka Reklam Çekimi|Işık|Kamera" onclick="play('AqOIdGSByDU','Corendon Hotels Kemer 4','Freelance / Tourism / Commercial',this)">Corendon Hotels 4</div>
-                        <div class="clip t-brand" data-tooltip="Kurgu / Mood Film" data-meta="Sosyal Medya Trend İçerik|Çekim|Kurgu|Ses" onclick="play('VW8gbc3aZXY','Reborn Cocktail','Freelance / Kurgu / Mood Film',this)">Reborn Cocktail</div>
-                        <div class="clip t-brand" data-tooltip="Düğün Hikayesi / Kısa Film" data-meta="Kurgu" onclick="play('Fv7ENVYXYEY','Düğün Hikayesi - Kısa','Freelance / Düğün Filmi',this)">Düğün Hikayesi</div>
                     </div>
                     <div class="flex items-center gap-[3px]">
-                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">United W.</span></div>
+                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">Freelance / UW</span></div>
+                        <div class="clip t-brand" data-tooltip="Kurgu / Mood Film" data-meta="Sosyal Medya Trend İçerik|Çekim|Kurgu|Ses" onclick="play('VW8gbc3aZXY','Reborn Cocktail','Freelance / Kurgu / Mood Film',this)">Reborn Cocktail</div>
+                        <div class="clip t-brand" data-tooltip="Düğün Hikayesi / Kısa Film" data-meta="Kurgu" onclick="play('Fv7ENVYXYEY','Düğün Hikayesi - Kısa','Freelance / Düğün Filmi',this)">Düğün Hikayesi</div>
                         <div class="clip t-brand" data-tooltip="United World / Gayrimenkul" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('au-8FLeyo8s','United World | Deniz Manzaralı Daireler','United World / Real Estate / Alanya',this)">United World - Sea View</div>
                         <div class="clip t-brand" data-tooltip="United World / Gayrimenkul" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('PcpV__ZjXaw','United World | Luxury Villa Döşemealtı','United World / Real Estate / Antalya',this)">United World - Villa Döşemealtı</div>
                         <div class="clip t-brand" data-tooltip="United World / Gayrimenkul" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('APEhFR-iCa8','United World | Villa Antalya Döşemealtı','United World / Real Estate / Antalya',this)">United World - Villa Antalya</div>
                     </div>
                     <div class="flex items-center gap-[3px] pt-1">
                         <div class="track-label" style="opacity:0.3"><span class="tl-name">A1</span></div>
-                        <div class="h-[5px] rounded-sm flex-1 max-w-[3000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
+                        <div class="a1-wave h-[5px] rounded-sm flex-1 max-w-[3000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
                     </div>
                     </div>
                 </div>
@@ -622,18 +656,21 @@
             <div class="seq-content scroll-area overflow-x-auto overflow-y-hidden py-2 px-3 relative" id="seq-medikal" style="background: #181818; display:none;">
                 <div class="playhead"></div>
                 <div class="timeline-content-wrapper">
-                    <div class="space-y-[5px]" style="min-width: 2000px; margin-left: 60px;">
+                    <div class="space-y-[5px]" style="margin-left: 60px;">
                     <div class="flex items-center gap-[3px]">
-                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">Medikal</span></div>
+                        <div class="track-label"><span class="tl-name">V2</span><span class="tl-sub">Kaan Kalem</span></div>
                         <div class="clip t-medical" data-tooltip="Medical / Prodüksiyon" data-meta="Sosyal Medya İçerik|Kamera|Işık|Ses|Renk|Kurgu" onclick="play('JKEOJaOgxno','Dr. Kaan Kalem | Annelik Estetiği','Medical / Prodüksiyon + Post-Prodüksiyon',this)">Dr. Kaan Kalem - Annelik Estetiği</div>
                         <div class="clip t-medical" data-tooltip="Medical / Prodüksiyon" data-meta="Sosyal Medya İçerik|Kamera|Işık|Ses|Renk|Kurgu" onclick="play('IbjzFYBAcM4','Dr. Kaan Kalem | Jinekomasti','Medical / Prodüksiyon + Post-Prodüksiyon',this)">Dr. Kaan Kalem - Jinekomasti</div>
+                    </div>
+                    <div class="flex items-center gap-[3px]">
+                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">Medikal</span></div>
                         <div class="clip t-medical" data-tooltip="Diş Kliniği / Hasta Hikayesi" data-meta="Sosyal Medya İçerik|Kamera|Işık|Ses|Renk|Kurgu" onclick="play('cc6-5xeHsts','Ballıpınar Diş Kliniği - Hasta Hikayesi','Medical / Prodüksiyon + Kurgu',this)">Ballıpınar Diş Kliniği</div>
                         <div class="clip t-medical" data-tooltip="Medical / Technical Edit" data-meta="Sosyal Medya İçerik|Kamera|Işık|Ses|Renk|Kurgu" onclick="play('orSxQXxAjjU','Ümit Hardal Ameliyat','Medical / Technical Edit',this)">Ümit Hardal Ameliyat</div>
                         <div class="clip t-medical" data-tooltip="Medical / Konu Anlatımı" data-meta="Sosyal Medya İçerik|Kamera|Işık|Ses|Renk|Kurgu" onclick="play('MMS97vDNBNs','Ümit Hardal Konu Anlatımı','Medical / Eğitim İçeriği',this)">Ümit Hardal Konu Anlatımı</div>
                     </div>
                     <div class="flex items-center gap-[3px] pt-1">
                         <div class="track-label" style="opacity:0.3"><span class="tl-name">A1</span></div>
-                        <div class="h-[5px] rounded-sm flex-1 max-w-[3000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
+                        <div class="a1-wave h-[5px] rounded-sm flex-1 max-w-[3000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
                     </div>
                     </div>
                 </div>
@@ -643,7 +680,7 @@
             <div class="seq-content scroll-area overflow-x-auto overflow-y-hidden py-2 px-3 relative" id="seq-youtube" style="background: #181818; display:none;">
                 <div class="playhead"></div>
                 <div class="timeline-content-wrapper">
-                    <div class="space-y-[5px]" style="min-width: 3200px; margin-left: 60px;">
+                    <div class="space-y-[5px]" style="margin-left: 60px;">
                     <div class="flex items-center gap-[3px]">
                         <div class="track-label"><span class="tl-name">V2</span><span class="tl-sub">Tepkikolik</span></div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Prodüksiyon" data-meta="Youtube İçerik|Dekor|Işık|Kamera|Ses" onclick="play('_l-ESNTuR9Y','CİNAYET POLİSİ, CİNAYET DAVASI ÇÖZÜYOR','Tepkikolik / Prodüksiyon + Post-Prodüksiyon',this)">CİNAYET POLİSİ CİNAYET DAVASI ÇÖZÜYOR</div>
@@ -654,13 +691,14 @@
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Post-Prodüksiyon" data-meta="Youtube İçerik|Dekor|Işık|Kamera|Ses" onclick="play('FWcdr3fDfuk','ŞEFLER, TK EKİBİNİN YAPTIĞI YEMEKLERİ YİYOR!','Tepkikolik / Post-Prodüksiyon',this)">ŞEFLER TK EKİBİNİN YEMEKLERİNİ YİYOR!</div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Prodüksiyon" data-meta="Youtube İçerik|Işık|Kamera|Ses" onclick="play('FqfzHzvQoTI','İLK KEZ RENKLERİ GÖRDÜLER!','Tepkikolik / Prodüksiyon + Post-Prodüksiyon',this)">İLK KEZ RENKLERİ GÖRDÜLER!</div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Kurgu" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('fgkYNwVTNIc','SAT KOMANDOSU ASKERİ EĞİTİM SAHNELERİNİ İZLİYOR!','Tepkikolik / Kurgu',this)">SAT KOMANDOSU ASKERİ SAHNELERİ İZLİYOR!</div>
+                        <div class="clip t-youtube" data-tooltip="Atacanlar / Vlog" data-meta="Youtube İçerik|Yapım: TNT Multimedya|Ses|Işık|Kamera|Dekor" onclick="play('kcaEqdWGnto','Atacanlar Teknede! Tekne Hayatı Nasıl? Denizde Bir Günümüz','Atacanlar / TNT Multimedya / Vlog',this)">ATACANLAR TEKNEDE! DENİZDE BİR GÜNÜMÜZ</div>
+                    </div>
+                    <div class="flex items-center gap-[3px]">
+                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">TK / Diğer</span></div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Post-Prodüksiyon" data-meta="Youtube İçerik|Işık|Kamera|Ses" onclick="play('SKbdjbtyOfQ','ŞEF, DÜŞÜK PUANLI RESTORANLARI DENİYOR!','Tepkikolik / Post-Prodüksiyon',this)">ŞEF DÜŞÜK PUANLI RESTORANLARI DENİYOR!</div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Kurgu" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('PiCn6AH8FCI','KUMARHANE MÜDÜRÜ, TÜRK KUMARHANE SAHNELERİNİ İZLİYOR!','Tepkikolik / Kurgu',this)">KUMARHANE MÜDÜRÜ SAHNELERİ İZLİYOR!</div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Post-Prodüksiyon" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('g1KCuLO667o','ACİL TIP DOKTORU OYUNLARDAKİ YARALANMA SAHNELERİNİ İZLİYOR!','Tepkikolik / Post-Prodüksiyon',this)">ACİL TIP DOKTORU YARALANMA SAHNELERİ</div>
                         <div class="clip t-youtube" data-tooltip="Tepkikolik / Kurgu" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('hPM-5mSr9l8','TARİHÇİ ATATÜRK SAHNELERİNİ İZLİYOR! w/ Selim Erdoğan','Tepkikolik / Kurgu',this)">TARİHÇİ ATATÜRK SAHNELERİNİ İZLİYOR!</div>
-                    </div>
-                    <div class="flex items-center gap-[3px]">
-                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">Diğer</span></div>
                         <div class="clip t-youtube" data-tooltip="İnşaat / Tanıtım" data-meta="Youtube İçerik|Kurgu" onclick="play('XT3XNbSTWAc','Akademik Link İnşaat Gezmesi','Freelance / İnşaat / Tanıtım',this)">Akademik Link İnşaat</div>
                         <div class="clip t-youtube" data-tooltip="Literat TV / Kurgu" data-meta="Youtube İçerik|Dekor|Işık|Kamera|Ses" onclick="play('5bAgW5dI6xc','SPORCULAR, DİZİLERDEKİ SPOR SAHNELERİNİ İZLİYOR!','Literat TV / Kurgu',this)">SPORCULAR SPOR SAHNELERİNİ İZLİYOR!</div>
                         <div class="clip t-youtube" data-tooltip="Literat / Prodüksiyon" data-meta="Youtube İçerik|Işık|Kamera|Ses|Kurgu" onclick="play('lXLCfBTsELs','ÇOCUKLAR SAĞIRA SORUYOR! w/ Melek Morgil','Literat / Prodüksiyon + Kurgu',this)">ÇOCUKLAR SAĞIRA SORUYOR!</div>
@@ -669,7 +707,7 @@
                     </div>
                     <div class="flex items-center gap-[3px] pt-1">
                         <div class="track-label" style="opacity:0.3"><span class="tl-name">A1</span></div>
-                        <div class="h-[5px] rounded-sm flex-1 max-w-[4000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
+                        <div class="a1-wave h-[5px] rounded-sm flex-1 max-w-[4000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
                     </div>
                     </div>
                 </div>
@@ -679,24 +717,32 @@
             <div class="seq-content scroll-area overflow-x-auto overflow-y-hidden py-2 px-3 relative" id="seq-influencer" style="background: #181818; display:flex;">
                 <div class="playhead"></div>
                 <div class="timeline-content-wrapper">
-                    <div class="space-y-[5px]" style="min-width: 2400px; margin-left: 60px;">
+                    <div class="space-y-[5px]" style="margin-left: 60px;">
                     <div class="flex items-center gap-[3px]">
-                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">Creator St.</span></div>
+                        <div class="track-label"><span class="tl-name">V2</span><span class="tl-sub">Creator St.</span></div>
                         <div class="clip t-social" data-tooltip="Influencer / Shorts" data-meta="Sosyal Medya İçerik|Kurgu|Renk" onclick="play('Js7ad_3doVE','Yeşim Sevinç x ELIDOR','Influencer / Marka İşbirliği',this)">Yeşim Sevinç x ELIDOR</div>
                         <div class="clip t-social" data-tooltip="Influencer / Marka İşbirliği" data-meta="Sosyal Medya İçerik|Kurgu|Renk" onclick="play('BXAj7RHnao0','Blanc Nail Bar Caddebostan','Influencer / Marka İşbirliği',this)">Blanc Nail Bar Caddebostan</div>
                         <div class="clip t-social" data-tooltip="Creator Station / Dikey Kurgu" data-meta="Dekor|Işık|Kamera Kurulumu|~Farklı platformlarda toplamda 10m+ görüntülenme" onclick="play('LtEmjQUntb8','devamettikce | SM İçerik','Creator Station / Dikey Kurgu / Shorts',this)">devamettikce | SM İçerik</div>
                         <div class="clip t-social" data-tooltip="Post-Prodüksiyon / Vlog" data-meta="Dekor|Işık|Kamera|Kurgu|Renk" onclick="play('UXaVPOiEZbg','Merve Özkaynak | Yurtdışı Alışveriş','Creator Station / Post-Prodüksiyon',this)">Merve Özkaynak | Yurtdışı Alışveriş</div>
                         <div class="clip t-social" data-tooltip="Social Media / Influencer" data-meta="Dekor|Işık|Kamera|Kurgu|Renk|~Instagram 3,5m+ izlenme" onclick="play('HgvzNM5JrCg','Merve Özkaynak x Benefit','Creator Station / Social Media',this)">Merve Özkaynak x Benefit</div>
+                        <div class="clip t-social" data-tooltip="Pınar Altuğ / Marka İşbirliği" data-meta="Marka İşbirliği|Yapım: TNT Multimedya|Ses|Işık|Kamera|Dekor|~TikTok 130M+ görüntülenme" onclick="play('m6pXgirrRSQ','Atacanlar x Ülker','Atacanlar / TNT Multimedya / Ülker',this)">Atacanlar x Ülker</div>
+                        <div class="clip t-social" data-tooltip="Ready / Marka İşbirliği" data-meta="Marka İşbirliği|Yapım: Ready|Kamera|Işık|Ses|Müzik|Kurgu|Renk" onclick="play('xKFuqOMwqaY','Ülkü Hilal Çiftçi x Samsung','Ready / Samsung',this)">Ülkü Hilal Çiftçi x Samsung</div>
+                        <div class="clip t-social" data-tooltip="Ready / Marka İşbirliği" data-meta="Marka İşbirliği|Yapım: Ready|Kamera|Işık|Ses|Müzik|Kurgu|Renk" onclick="play('luzmAZLv4ws','Ata Yaşat x Samsung','Ready / Samsung',this)">Ata Yaşat x Samsung</div>
+                    </div>
+                    <div class="flex items-center gap-[3px]">
+                        <div class="track-label"><span class="tl-name">V1</span><span class="tl-sub">Creator St.</span></div>
                         <div class="clip t-social" data-tooltip="Reklam / Post-Prodüksiyon" data-meta="Işık|Kamera|Briefi Doğrultusunda Senaryo Eklemeleri|~Farklı platformlarda toplamda 10m+ görüntülenme" onclick="play('_oF7F-x0S64','Oktay Şenol x Vileda','Creator Station / Reklam',this)">Oktay Şenol x Vileda</div>
                         <div class="clip t-social" data-tooltip="Reklam / Post-Prodüksiyon" data-meta="Işık|Kamera|Briefi Doğrultusunda Senaryo Eklemeleri|~Farklı platformlarda toplamda 10m+ görüntülenme" onclick="play('GsCaQvnclxU','Oktay Şenol x Vileda 2','Creator Station / Reklam',this)">Oktay Şenol x Vileda 2</div>
                         <div class="clip t-social" data-tooltip="Komedi Kurgusu / Reels" data-meta="Marka İşbirliği|Dekor|Kamera|Ses|Renk" onclick="play('yECkO4ozPas','Mahsun Karaca x Happn','Creator Station / Komedi',this)">Mahsun Karaca x Happn</div>
                         <div class="clip t-social" data-tooltip="Reels / Kurgu" data-meta="Sosyal Medya İçerik|Dekor|Kamera|Işık|Ses|Renk|~Instagram 600B+ görüntülenme" onclick="play('PBn9yjOaBHA','Merve Özkaynak | Parfüm Önerileri','Creator Station / Reels',this)">Merve Özkaynak | Parfüm Önerileri</div>
                         <div class="clip t-social" data-tooltip="Reels / Kurgu" data-meta="Sosyal Medya İçerik|Dekor|Kamera|Işık|Ses|Renk|~Instagram 1M+ görüntülenme" onclick="play('I6fLRyLZqFc','Merve Özkaynak | Favori Gözlükler','Creator Station / Reels',this)">Merve Özkaynak | Favori Gözlükler</div>
                         <div class="clip t-social" data-tooltip="Kampanya Filmi" data-meta="Güzellik Merkezi Bayram Kampanyası|Çekim|Kurgu|Renk|Ses" onclick="play('Z7dWItmgtgI','Nil Tellioğlu - Bayram Kampanyası','Creator Station / Kampanya',this)">Nil Tellioğlu - Bayram Kampanyası</div>
+                        <div class="clip t-social" data-tooltip="Ready / Marka İşbirliği" data-meta="Marka İşbirliği|Yapım: Ready|Kamera|Işık|Ses|Müzik|Kurgu|Renk" onclick="play('6QKkLa-E4Ms','Ata Yaşat x Samsung 2','Ready / Samsung',this)">Ata Yaşat x Samsung 2</div>
+                        <div class="clip t-social" data-tooltip="Ready / Marka İşbirliği" data-meta="Marka İşbirliği|Yapım: Ready|Kamera|Işık|Ses|Müzik|Kurgu|Renk" onclick="play('EXMYfbcWnKk','Ata Yaşat x 22Cihangir','Ready / 22Cihangir',this)">Ata Yaşat x 22Cihangir</div>
                     </div>
                     <div class="flex items-center gap-[3px] pt-1">
                         <div class="track-label" style="opacity:0.3"><span class="tl-name">A1</span></div>
-                        <div class="h-[5px] rounded-sm flex-1 max-w-[3000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
+                        <div class="a1-wave h-[5px] rounded-sm flex-1 max-w-[3000px]" style="background: repeating-linear-gradient(90deg, rgba(34,197,94,0.12) 0px, rgba(34,197,94,0.22) 2px, rgba(34,197,94,0.06) 4px);"></div>
                     </div>
                     </div>
                 </div>
@@ -705,26 +751,26 @@
     </div>
 
     <!-- Status Bar (Desktop) -->
-    <div class="status-bar-desktop bg-[#1a1a1a] border-t border-black text-[9px] px-4 py-[3px] justify-between text-gray-600 select-none" style="flex-shrink:0">
+    <div class="status-bar-desktop flex bg-[#1a1a1a] border-t border-black text-[9px] px-4 py-[3px] justify-between text-gray-600 select-none" style="flex-shrink:0">
         <div class="flex gap-4">
             <span><i class="fas fa-circle text-green-500 text-[6px] mr-1"></i>Ready</span>
             <span>Sequence: 1920x1080 | 23.976fps</span>
         </div>
         <div class="flex gap-4">
-            <span>4 sequences | 41 items</span>
+            <span>4 sequences | 49 items</span>
             <span>H.264 High Profile</span>
         </div>
     </div>
 
     <!-- Mobile Bottom Nav (Rush style) -->
     <div class="rush-nav">
-        <div class="rush-nav-item active" onclick="mobileTab('timeline')"><i class="fas fa-film"></i><span>Sekans</span></div>
-        <div class="rush-nav-item" onclick="mobileTab('clip')"><i class="fas fa-play-circle"></i><span>Klip</span></div>
-        <div class="rush-nav-item" onclick="mobileTab('about')"><i class="fas fa-user"></i><span>Hakkımda</span></div>
-        <div class="rush-nav-item" onclick="mobileTab('skills')"><i class="fas fa-tools"></i><span>Teknik</span></div>
-        <div class="rush-nav-item" onclick="mobileTab('exp')"><i class="fas fa-briefcase"></i><span>Deneyim</span></div>
-        <div class="rush-nav-item" onclick="mobileTab('teklif')"><i class="fas fa-paper-plane"></i><span>Teklif</span></div>
-        <div class="rush-nav-item" onclick="mobileTab('feedback')"><i class="fas fa-comment-dots"></i><span>Geri Bildirim</span></div>
+        <div class="rush-nav-item active" onclick="mobileTab('timeline', this)"><i class="fas fa-film"></i><span>Sekans</span></div>
+        <div class="rush-nav-item" onclick="mobileTab('clip', this)"><i class="fas fa-play-circle"></i><span>Klip</span></div>
+        <div class="rush-nav-item" onclick="mobileTab('about', this)"><i class="fas fa-user"></i><span>Hakkımda</span></div>
+        <div class="rush-nav-item" onclick="mobileTab('skills', this)"><i class="fas fa-tools"></i><span>Teknik</span></div>
+        <div class="rush-nav-item" onclick="mobileTab('exp', this)"><i class="fas fa-briefcase"></i><span>Deneyim</span></div>
+        <div class="rush-nav-item" onclick="mobileTab('teklif', this)"><i class="fas fa-paper-plane"></i><span>Teklif</span></div>
+        <div class="rush-nav-item" onclick="mobileTab('feedback', this)"><i class="fas fa-comment-dots"></i><span>Geri Bildirim</span></div>
     </div>
 
     <!-- Guided Tour -->
@@ -762,45 +808,39 @@
         // Zoom state variables
         let currentZoom = 1.0;
         const zoomStep = 0.1;
-        let previousZoom = 1.0;
+        // Görünen sekansın kaydırma alanı
+        function getActiveSeq() {
+            return [...document.querySelectorAll('.seq-content')].find(s => s.style.display !== 'none');
+        }
 
-        // Core zoom function
-        const baseMinWidth = 3600;
-        const baseClipWidths = { social: 150, youtube: 120, brand: 140, medical: 140 };
+        // Klibi yalnızca timeline içinde ortalar (sayfayı kaydırmaz)
+        function scrollClipIntoView(el, smooth) {
+            const area = el.closest('.seq-content');
+            if (!area) return;
+            const a = area.getBoundingClientRect(), c = el.getBoundingClientRect();
+            area.scrollTo({ left: area.scrollLeft + (c.left - a.left) - (a.width - c.width) / 2, behavior: smooth ? 'smooth' : 'auto' });
+        }
 
-        function setZoom(newLevel) {
-            previousZoom = currentZoom;
-            currentZoom = Math.max(0.5, Math.min(2.0, newLevel));
+        // Core zoom function. anchorX: kaydırma alanına göre sabit kalacak nokta (px); yoksa orta
+        function setZoom(newLevel, anchorX) {
+            const prev = currentZoom;
+            currentZoom = Math.round(Math.max(0.5, Math.min(2.0, newLevel)) * 100) / 100;
 
-            const scrollArea = document.querySelector('.scroll-area');
-            const oldScroll = scrollArea.scrollLeft;
-            const contentDiv = document.querySelector('.timeline-content-wrapper > div');
+            const area = getActiveSeq();
+            const ax = (anchorX === undefined) ? (area ? area.clientWidth / 2 : 0) : anchorX;
+            // track label alanı + padding (zoom'dan etkilenmez; mobil/masaüstü farklı)
+            const inner = area ? area.querySelector('.timeline-content-wrapper > div') : null;
+            const offset = inner ? inner.getBoundingClientRect().left - area.getBoundingClientRect().left + area.scrollLeft : 72;
+            const contentX = area ? area.scrollLeft + ax : 0;
 
-            // Change min-width dynamically (no transform = no distortion)
-            contentDiv.style.minWidth = (baseMinWidth * currentZoom) + 'px';
+            // Tüm sekanslara uygula (CSS: klip genişliği = taban * --zoom)
+            document.getElementById('timelinePanel').style.setProperty('--zoom', currentZoom);
 
-            // Scale clip max-widths proportionally
-            document.querySelectorAll('.t-social').forEach(c => c.style.maxWidth = (baseClipWidths.social * currentZoom) + 'px');
-            document.querySelectorAll('.t-youtube').forEach(c => c.style.maxWidth = (baseClipWidths.youtube * currentZoom) + 'px');
-            document.querySelectorAll('.t-brand').forEach(c => c.style.maxWidth = (baseClipWidths.brand * currentZoom) + 'px');
-            document.querySelectorAll('.t-medical').forEach(c => c.style.maxWidth = (baseClipWidths.medical * currentZoom) + 'px');
-
-            // Update ruler marks proportionally
-            updateRulerMarks(currentZoom);
-
-            // Restore scroll position proportionally
-            setTimeout(() => {
-                scrollArea.scrollLeft = (oldScroll * currentZoom) / previousZoom;
-            }, 0);
-
-            // Keep active clip visible
-            const activeClip = document.querySelector('.clip-active');
-            if (activeClip) {
-                activeClip.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+            // İmlecin/ortanın altındaki nokta yerinde kalsın
+            if (area && prev !== currentZoom) {
+                area.scrollLeft = Math.max(0, (contentX - offset) * currentZoom / prev + offset - ax);
             }
 
-
-            // Update button states and display
             updateZoomButtonStates();
             updateZoomDisplay();
         }
@@ -850,7 +890,7 @@
             {
                 target: '#timelinePanel',
                 title: 'Sekans',
-                desc: 'Alt taraftaki sekans kısmında örnek videoları görebilirsiniz.<br><br>4 sekanstan dilediğiniz kategorideki videoları izleyebilirsiniz.<br><br>Sekansı yakınlaştırıp uzaklaştırabilir, boyutunu ayarlayabilirsiniz.',
+                desc: 'Alt taraftaki sekans kısmında örnek videoları görebilirsiniz.<br><br>4 sekanstan dilediğiniz kategorideki videoları izleyebilirsiniz.<br><br>Sekansı yakınlaştırıp uzaklaştırabilir, boyutunu ayarlayabilirsiniz.<br><br>Mobilde iki parmakla ya da sağ alttaki +/− ile yakınlaştırabilirsiniz.',
                 pos: 'top'
             },
             {
@@ -966,6 +1006,15 @@
             renderGuideStep();
         }
 
+        // Dikey (Shorts/Reels) videolar — yeni dikey video eklerken ID'sini buraya ekleyin
+        const verticalIds = new Set([
+            'ROMj6kPXPWE','jONsvqDPdQU','900MV2jZ7Iw','jFYEJ0TztQE','AqOIdGSByDU','VW8gbc3aZXY',
+            'JKEOJaOgxno','IbjzFYBAcM4','orSxQXxAjjU','MMS97vDNBNs',
+            'Js7ad_3doVE','BXAj7RHnao0','LtEmjQUntb8','UXaVPOiEZbg','HgvzNM5JrCg','_oF7F-x0S64',
+            'GsCaQvnclxU','yECkO4ozPas','PBn9yjOaBHA','I6fLRyLZqFc',
+            'm6pXgirrRSQ','xKFuqOMwqaY','luzmAZLv4ws'
+        ]);
+
         document.addEventListener('DOMContentLoaded', () => {
             // Add thumbnails to all clips across all sequences
             document.querySelectorAll('.clip').forEach((el) => {
@@ -973,8 +1022,9 @@
                 const match = onclick && onclick.match(/play\('([^']+)'/);
                 if (match) {
                     const img = document.createElement('img');
-                    img.className = 'clip-thumb';
-                    img.src = `https://img.youtube.com/vi/${match[1]}/default.jpg`;
+                    img.className = 'clip-thumb' + (verticalIds.has(match[1]) ? ' is-vertical' : '');
+                    // mqdefault 16:9; dikeyde ortadaki gerçek kare object-fit ile kırpılır
+                    img.src = `https://img.youtube.com/vi/${match[1]}/mqdefault.jpg`;
                     img.alt = '';
                     img.loading = 'lazy';
                     el.insertBefore(img, el.firstChild);
@@ -1053,10 +1103,10 @@
         }
 
         function prevClip() {
-            if (currentClipIndex > 0) { currentClipIndex--; allClips[currentClipIndex].click(); allClips[currentClipIndex].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+            if (currentClipIndex > 0) { currentClipIndex--; allClips[currentClipIndex].click(); scrollClipIntoView(allClips[currentClipIndex], true); }
         }
         function nextClip() {
-            if (currentClipIndex < allClips.length - 1) { currentClipIndex++; allClips[currentClipIndex].click(); allClips[currentClipIndex].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+            if (currentClipIndex < allClips.length - 1) { currentClipIndex++; allClips[currentClipIndex].click(); scrollClipIntoView(allClips[currentClipIndex], true); }
         }
 
         function toggleEcPanel() {
@@ -1080,13 +1130,21 @@
             el.classList.add('active');
         }
 
-        function mobileTab(name) {
+        function mobileTab(name, el) {
             document.querySelectorAll('.rush-nav-item').forEach(i => i.classList.remove('active'));
-            event.currentTarget.classList.add('active');
-            if (name === 'timeline') return;
+            if (el) el.classList.add('active');
+            const ec = document.getElementById('ecPanel');
+            if (name === 'timeline') {
+                // EC panelini kapat, timeline'ı büyüt ve kısaca vurgula
+                ec.classList.add('collapsed');
+                const tl = document.getElementById('timelinePanel');
+                tl.classList.add('flash');
+                setTimeout(() => tl.classList.remove('flash'), 700);
+                return;
+            }
+            ec.classList.remove('collapsed');
             const tabMap = { clip: 0, about: 1, skills: 2, exp: 3, teklif: 4, feedback: 5 };
             document.querySelectorAll('.ec-tab')[tabMap[name]].click();
-            document.getElementById('ecPanel').scrollIntoView({ behavior: 'smooth' });
         }
 
 
@@ -1167,15 +1225,45 @@
         });
         // Mouse wheel on all sequence scroll areas
         document.querySelectorAll('.seq-content').forEach(area => {
+            const anchorOf = (clientX) => clientX - area.getBoundingClientRect().left;
+
             area.addEventListener('wheel', (e) => {
                 e.preventDefault();
                 if (e.ctrlKey || e.metaKey) {
-                    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-                    setZoom(currentZoom + delta);
+                    // Fare tekerleği (büyük delta) ±%10, trackpad pinch (küçük delta) orantılı
+                    const delta = Math.max(-0.1, Math.min(0.1, -e.deltaY * 0.01));
+                    setZoom(currentZoom + delta, anchorOf(e.clientX));
                 } else {
                     e.currentTarget.scrollLeft += e.deltaY + e.deltaX;
                 }
             }, { passive: false });
+
+            // Mobil: iki parmakla sıkıştırarak zoom
+            let pinch = null;
+            const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+            area.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    pinch = { d: touchDist(e.touches), z: currentZoom };
+                }
+            }, { passive: true });
+            area.addEventListener('touchmove', (e) => {
+                if (!pinch || e.touches.length !== 2) return;
+                e.preventDefault();
+                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                setZoom(pinch.z * touchDist(e.touches) / pinch.d, anchorOf(midX));
+            }, { passive: false });
+            const endPinch = (e) => { if (e.touches.length < 2) pinch = null; };
+            area.addEventListener('touchend', endPinch);
+            area.addEventListener('touchcancel', endPinch);
+
+            // Safari (Mac trackpad / iOS): sayfa zoom'unu engelle; dokunmatik yoksa gesture ile zoom
+            let gestureStart = 1;
+            area.addEventListener('gesturestart', (e) => { e.preventDefault(); gestureStart = currentZoom; });
+            area.addEventListener('gesturechange', (e) => {
+                e.preventDefault();
+                if (!pinch) setZoom(gestureStart * e.scale, anchorOf(e.clientX));
+            });
+            area.addEventListener('gestureend', (e) => e.preventDefault());
         });
 
         // Keyboard shortcuts
@@ -1223,7 +1311,7 @@
         });
 
 
-        const seqCounts = { marka: '10 clips', medikal: '5 clips', youtube: '17 clips', influencer: '11 clips' };
+        const seqCounts = { marka: '10 clips', medikal: '5 clips', youtube: '18 clips', influencer: '16 clips' };
 
         function switchSeq(name, tabEl) {
             document.querySelectorAll('.seq-tab').forEach(t => t.classList.remove('active'));
